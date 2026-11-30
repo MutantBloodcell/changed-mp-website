@@ -2,9 +2,6 @@ const DEFAULT_HOST = "changed-mp-repository" + "." + "onrender.com";
 const DEFAULT_DB = "changed-mp-default-" + "rtdb.firebaseio.com";
 
 function setPatchMode(mode) {
-  document.getElementById("tabClient").classList.toggle("active", mode === "client");
-  document.getElementById("tabConfig").classList.toggle("active", mode === "config");
-  document.getElementById("tabServer").classList.toggle("active", mode === "server");
   document.getElementById("clientPane").classList.toggle("hidden", mode !== "client");
   document.getElementById("configPane").classList.toggle("hidden", mode !== "config");
   document.getElementById("serverPane").classList.toggle("hidden", mode !== "server");

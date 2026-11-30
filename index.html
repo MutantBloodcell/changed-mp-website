@@ -60,11 +60,15 @@
 
   <div class="patcher">
     <h2><span>CMPPS Patcher</span><span class="pill" id="modeBadge">Client</span></h2>
-    <div class="tabs">
-      <button id="tabClient" class="tab active" onclick="setPatchMode('client')">1. Client (Scripts.rvdata)</button>
-      <button id="tabConfig" class="tab" onclick="setPatchMode('config')">2. Config (CMP_Config.rb)</button>
-      <button id="tabServer" class="tab" onclick="setPatchMode('server')">3. Server DB (firebase.rb)</button>
+    <div style="margin-bottom:12px;">
+      <span class="lbl">Patch Target</span>
+      <select id="patchModeSel" onchange="setPatchMode(this.value)">
+        <option value="client">1. Client (Data/Scripts.rvdata)</option>
+        <option value="config">2. Config (Scripts/CMP_Config.rb)</option>
+        <option value="server">3. Server DB (cmpnet/firebase.rb)</option>
+      </select>
     </div>
+</div>
 
     <div id="clientPane">
       <div class="p-grid">
