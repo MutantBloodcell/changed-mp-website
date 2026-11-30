@@ -2,13 +2,43 @@ const DEFAULT_HOST = "changed-mp-repository" + "." + "onrender.com";
 const DEFAULT_DB = "changed-mp-default-" + "rtdb.firebaseio.com";
 
 function setPatchMode(mode) {
-  const c = mode === "client";
-  document.getElementById("tabClient").classList.toggle("active", c);
-  document.getElementById("tabServer").classList.toggle("active", !c);
-  document.getElementById("clientPane").classList.toggle("hidden", !c);
-  document.getElementById("serverPane").classList.toggle("hidden", c);
-  document.getElementById("modeBadge").textContent = c ? "Client" : "Server DB";
+  document.getElementById("tabClient").classList.toggle("active", mode === "client");
+  document.getElementById("tabConfig").classList.toggle("active", mode === "config");
+  document.getElementById("tabServer").classList.toggle("active", mode === "server");
+  document.getElementById("clientPane").classList.toggle("hidden", mode !== "client");
+  document.getElementById("configPane").classList.toggle("hidden", mode !== "config");
+  document.getElementById("serverPane").classList.toggle("hidden", mode !== "server");
+  const labels = { client: "Client", config: "Config", server: "Server DB" };
+  document.getElementById("modeBadge").textContent = labels[mode] || "Client";
   document.getElementById("patchStatus").textContent = "";
+}
+
+function splitHost(raw) {
+  const clean = raw.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  const dot = clean.indexOf(".");
+  if (dot <= 0) return { h: clean, d: "", full: clean };
+  return { h: clean.slice(0, dot), d: clean.slice(dot + 1), full: clean };
+}
+
+function rewriteConfigSrc(src, hostInput) {
+  const { h, d, full } = splitHost(hostInput);
+  let out = src;
+  let hit = false;
+  if (/H\s*=\s*["']changed-mp-repository["']/.test(out)) {
+    out = out.replace(/H\s*=\s*["']changed-mp-repository["']/, `H = "${h}"`);
+    hit = true;
+  }
+  if (d && /D\s*=\s*["']onrender\.com["']/.test(out)) {
+    out = out.replace(/D\s*=\s*["']onrender\.com["']/, `D = "${d}"`);
+    hit = true;
+  }
+  const rxFull = new RegExp("https?:\/\/" + DEFAULT_HOST.replace(/\./g, "\."), "gi");
+  if (rxFull.test(out)) {
+    const proto = /^http:\/\//i.test(hostInput.trim()) ? "http://" : "https://";
+    out = out.replace(rxFull, proto + full);
+    hit = true;
+  }
+  return { out, hit };
 }
 
 async function zlibCodec(bytes, mode) {
@@ -103,10 +133,10 @@ async function patchRvdata() {
       if (code.length > 2) {
         try {
           let src = dec.decode(await zlibCodec(code, "inflate"));
-          const rxS = new RegExp("https?:\\/\\/" + DEFAULT_HOST.replace(/\./g, "\\."), "gi");
-          const rxD = new RegExp("https?:\\/\\/" + DEFAULT_DB.replace(/\./g, "\\."), "gi");
-          let hit = false;
-          if (rxS.test(src)) { src = src.replace(rxS, target); hit = true; }
+          const rxD = new RegExp("https?:\/\/" + DEFAULT_DB.replace(/\./g, "\."), "gi");
+          const cfgRes = rewriteConfigSrc(src, target);
+          src = cfgRes.out;
+          let hit = cfgRes.hit;
           if (cDb && rxD.test(src)) { src = src.replace(rxD, cDb); hit = true; }
           if (hit) {
             const z = await zlibCodec(enc.encode(src), "deflate");
@@ -164,6 +194,36 @@ async function patchFirebase() {
 
     st.style.color = "var(--green)";
     st.textContent = "Patched firebase.rb! Replace cmpnet/firebase.rb on your server.";
+  } catch (e) {
+    st.style.color = "var(--red)";
+    st.textContent = "Error: " + e.message;
+  }
+}
+
+async function patchConfig() {
+  const st = document.getElementById("patchStatus");
+  const file = document.getElementById("cfgFile").files[0];
+  const hostInput = document.getElementById("cfgHost").value.trim();
+
+  if (!file) { st.style.color = "var(--red)"; st.textContent = "Select Scripts/CMP_Config.rb first."; return; }
+  if (!hostInput) { st.style.color = "var(--red)"; st.textContent = "Enter a custom server host or URL."; return; }
+
+  try {
+    const src = await file.text();
+    const res = rewriteConfigSrc(src, hostInput);
+    if (!res.hit) {
+      st.style.color = "var(--red)";
+      st.textContent = "Default host constants (H / D) not found in CMP_Config.rb.";
+      return;
+    }
+
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([res.out], { type: "text/plain" }));
+    a.download = "CMP_Config.rb";
+    a.click();
+
+    st.style.color = "var(--green)";
+    st.textContent = "Patched CMP_Config.rb! Replace Scripts/CMP_Config.rb and repack.";
   } catch (e) {
     st.style.color = "var(--red)";
     st.textContent = "Error: " + e.message;

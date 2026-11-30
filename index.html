@@ -62,7 +62,8 @@
     <h2><span>CMPPS Patcher</span><span class="pill" id="modeBadge">Client</span></h2>
     <div class="tabs">
       <button id="tabClient" class="tab active" onclick="setPatchMode('client')">1. Client (Scripts.rvdata)</button>
-      <button id="tabServer" class="tab" onclick="setPatchMode('server')">2. Server DB (firebase.rb)</button>
+      <button id="tabConfig" class="tab" onclick="setPatchMode('config')">2. Config (CMP_Config.rb)</button>
+      <button id="tabServer" class="tab" onclick="setPatchMode('server')">3. Server DB (firebase.rb)</button>
     </div>
 
     <div id="clientPane">
@@ -82,6 +83,21 @@
       </div>
       <button class="primary" onclick="patchRvdata()">Patch &amp; Download Scripts.rvdata</button>
     </div>
+
+    
+<div id="configPane" class="hidden">
+  <div class="p-grid">
+    <div>
+      <span class="lbl">Select Scripts/CMP_Config.rb</span>
+      <input id="cfgFile" type="file" accept=".rb" />
+    </div>
+    <div>
+      <span class="lbl">Custom Server Host or URL</span>
+      <input id="cfgHost" placeholder="my-cmpps.alwaysdata.net" />
+    </div>
+  </div>
+  <button class="primary" onclick="patchConfig()">Patch &amp; Download CMP_Config.rb</button>
+</div>
 
     <div id="serverPane" class="hidden">
       <div class="p-grid">
