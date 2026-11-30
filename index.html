@@ -3,205 +3,182 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Changed MP — Dashboard &amp; CMPPS Patcher</title>
+  <title>Changed MP</title>
   <style>
     :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#3b82f6; --green:#22c55e; --red:#ef4444; --gold:#f59e0b; --blue:#38bdf8; --purple:#a78bfa; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
-    body { background:var(--bg); color:var(--text); padding:16px; max-width:980px; margin:0 auto; }
-    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px; gap:10px; flex-wrap:wrap; }
-    h1 { font-size:1.35rem; }
-    .hdr-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .badge { padding:5px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:#1f2937; border:1px solid var(--border); }
+    body { background:var(--bg); color:var(--text); padding:16px; max-width:960px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border); margin-bottom:16px; gap:8px; }
+    .hdr-left,.hdr-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .menu-btn { padding:6px 11px; border-radius:7px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:1.1rem; cursor:pointer; }
+    h1 { font-size:1.25rem; }
+    .badge { padding:4px 9px; border-radius:999px; font-size:0.75rem; font-weight:700; background:#1f2937; border:1px solid var(--border); }
     .badge.ok { color:var(--green); border-color:rgba(34,197,94,0.4); }
-    .dl-btn { display:inline-block; padding:6px 12px; border-radius:7px; background:var(--accent); color:#fff; text-decoration:none; font-size:0.82rem; font-weight:700; }
-    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
-    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+    .nav-drawer { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px; margin-bottom:16px; display:flex; flex-direction:column; gap:6px; }
+    .nav-item { text-align:left; padding:9px 12px; border-radius:7px; border:1px solid transparent; background:transparent; color:var(--text); font-size:0.88rem; font-weight:600; cursor:pointer; }
+    .nav-item.active { background:#1f2937; border-color:var(--accent); }
+    .nav-item.danger { color:var(--red); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
+    .card h2 { font-size:1rem; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+    .stat { background:#0d1117; border:1px solid var(--border); border-radius:9px; padding:14px; text-align:center; }
     .stat-val { font-size:1.5rem; font-weight:700; }
-    .stat-lbl { font-size:0.78rem; color:var(--muted); margin-top:4px; }
-    .patcher { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:16px; }
-    .patcher h2 { font-size:1rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
-    .tabs { display:flex; gap:8px; margin-bottom:12px; }
-    .tab { flex:1; padding:7px; border-radius:7px; border:1px solid var(--border); background:#0d1117; color:var(--muted); font-size:0.82rem; font-weight:600; cursor:pointer; }
-    .tab.active { background:#1f2937; color:var(--text); border-color:var(--accent); }
-    .p-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-bottom:10px; }
+    .stat-lbl { font-size:0.76rem; color:var(--muted); margin-top:4px; }
+    .p-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-bottom:10px; }
     .lbl { display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
-    .card h2 { font-size:1rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
-    .filters { display:flex; gap:8px; margin-bottom:12px; }
-    input, select { width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--border); background:#0d1117; color:var(--text); font-size:0.84rem; }
+    .filters { display:flex; gap:8px; margin-bottom:10px; }
+    input,select { width:100%; padding:8px 10px; border-radius:7px; border:1px solid var(--border); background:#0d1117; color:var(--text); font-size:0.85rem; }
     select.compact { width:auto; }
-    .row-item { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#0d1117; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; }
-    .title { font-weight:600; font-size:0.94rem; }
+    .row-item { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#0d1117; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; gap:8px; }
+    .title { font-weight:600; font-size:0.93rem; }
     .meta { font-size:0.78rem; color:var(--muted); margin-top:2px; }
     .pill { font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; background:#1e293b; }
     .r-system { color:var(--blue); } .r-dev { color:var(--purple); } .r-admin { color:var(--gold); } .r-player { color:var(--text); }
     .fe-on { color:var(--green); } .fe-off { color:var(--gold); } .banned { color:var(--red); }
-    button.act { padding:5px 11px; border-radius:6px; border:1px solid var(--border); background:#21262d; color:var(--text); font-size:0.8rem; font-weight:600; cursor:pointer; }
-    button.primary { background:var(--green); color:#041309; border:none; border-radius:7px; padding:9px 12px; font-size:0.85rem; font-weight:700; width:100%; cursor:pointer; }
+    .dl-btn { display:block; text-align:center; padding:10px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; font-size:0.88rem; font-weight:700; }
+    button.act { padding:6px 11px; border-radius:6px; border:1px solid var(--border); background:#21262d; color:var(--text); font-size:0.8rem; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--green); color:#041309; border:none; border-radius:7px; padding:10px; font-size:0.88rem; font-weight:700; width:100%; cursor:pointer; }
     .p-status { font-size:0.82rem; margin-top:8px; color:var(--muted); min-height:18px; }
     .hidden { display:none !important; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Changed MP</h1>
+    <div class="hdr-left">
+      <button id="menuToggle" class="menu-btn hidden" onclick="toggleMenu()">&#9776;</button>
+      <h1>Changed MP</h1>
+    </div>
     <div class="hdr-right">
-      <a id="dlBtn" class="dl-btn" download>Download v1.1</a><span id="userPill" class="badge hidden"></span>
+      <span id="userPill" class="badge hidden"></span>
       <span id="apiBadge" class="badge">Connecting...</span>
     </div>
   </header>
 
-  <div class="stats">
-    <div class="stat"><div id="stOnline" class="stat-val">0</div><div class="stat-lbl">Players Online</div></div>
-    <div class="stat"><div id="stServers" class="stat-val">0</div><div class="stat-lbl">Active Servers</div></div>
-    <div class="stat"><div id="stUsers" class="stat-val">0</div><div class="stat-lbl">Accounts</div></div>
-  </div>
+  <nav id="navDrawer" class="nav-drawer hidden">
+    <button class="nav-item active" data-page="home" onclick="nav('home')">Dashboard (Stats &amp; Status)</button>
+    <button class="nav-item" data-page="browse" onclick="nav('browse')">Servers &amp; Accounts</button>
+    <button class="nav-item" data-page="messages" onclick="nav('messages')">Direct Messages</button>
+    <button class="nav-item" data-page="patcher" onclick="nav('patcher')">CMPPS Patcher</button>
+    <button id="navAdmin" class="nav-item hidden" data-page="admin" onclick="nav('admin')">Staff Admin Panel</button>
+    <button class="nav-item danger" onclick="logout()">Logout</button>
+  </nav>
 
-<div class="patcher" id="acctCard">
-  <h2><span>Game Account &amp; Messages</span><button id="logoutBtn" class="act hidden" onclick="logout()">Logout</button></h2>
-  <div id="loginBox">
-    <div class="p-grid">
-      <input id="loginUser" placeholder="Game Username" />
-      <input id="loginPass" type="password" placeholder="Password" />
-    </div>
-    <button class="primary" onclick="doLogin()">Login with Game Account</button>
+  <section id="loginView" class="card" style="max-width:420px;margin:28px auto;">
+    <h2><span>Login to Game Account</span></h2>
+    <div style="margin-bottom:10px;"><span class="lbl">Username</span><input id="loginUser" placeholder="Game Username" /></div>
+    <div style="margin-bottom:12px;"><span class="lbl">Password</span><input id="loginPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()" /></div>
+    <button class="primary" onclick="doLogin()">Login</button>
     <div id="loginStatus" class="p-status"></div>
-  </div>
-  <div id="dmBox" class="hidden">
-    <div class="filters">
-      <input id="dmPeer" placeholder="Recipient username" />
-      <button class="act" onclick="loadThread()">Open Chat</button>
-    </div>
-    <div id="dmLog" style="background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:10px;height:140px;overflow-y:auto;font-size:0.83rem;margin-bottom:8px;"></div>
-    <div class="filters" style="margin-bottom:0;">
-      <input id="dmInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendDm()" />
-      <button class="act" onclick="sendDm()">Send</button>
-    </div>
-  </div>
-</div>
+  </section>
 
-<div class="patcher hidden" id="adminCard">
-  <h2><span>Staff Admin Panel</span><span id="adminRank" class="pill">STAFF</span></h2>
-  <div class="p-grid">
-    <div><span class="lbl">Target Username</span><input id="admUser" placeholder="Username" /></div>
-    <div>
-      <span class="lbl">Role</span>
-      <div class="filters" style="margin:0;">
-        <select id="admRole"><option value="player">Player</option><option value="admin">Admin</option><option value="dev">Dev</option></select>
-        <button class="act" onclick="admSetRole()">Set</button>
+  <main id="appView" class="hidden">
+    <section id="page-home" class="page card">
+      <h2><span>Live Status</span><button class="act" onclick="refreshAll()">Refresh</button></h2>
+      <div class="stats">
+        <div class="stat"><div id="stOnline" class="stat-val">0</div><div class="stat-lbl">Players Online</div></div>
+        <div class="stat"><div id="stServers" class="stat-val">0</div><div class="stat-lbl">Active Servers</div></div>
+        <div class="stat"><div id="stUsers" class="stat-val">0</div><div class="stat-lbl">Accounts</div></div>
       </div>
-    </div>
-    <div>
-      <span class="lbl">Ban Duration &amp; Reason</span>
-      <div class="filters" style="margin:0;">
-        <select id="admDur" class="compact"><option value="1h">1h</option><option value="24h">24h</option><option value="7d">7d</option><option value="perm">Perm</option></select>
-        <input id="admReason" placeholder="Reason" />
+      <a id="dlBtn" class="dl-btn" download>Download Changed MP v1.1</a>
+    </section>
+    <section id="page-browse" class="page hidden">
+      <div class="card">
+        <h2><span>Servers</span><button class="act" onclick="refreshAll()">Refresh</button></h2>
+        <div class="filters">
+          <input id="srvSearch" placeholder="Search servers..." oninput="renderServers()" />
+          <select id="srvFilter" class="compact" onchange="renderServers()">
+            <option value="all">All</option><option value="fe_on">FE: ON</option><option value="fe_off">FE: OFF</option>
+          </select>
+        </div>
+        <div id="serverList"></div>
       </div>
-    </div>
-  </div>
-  <div class="filters" style="margin-bottom:0;">
-    <button class="act" style="background:var(--red);color:#fff;border:none;" onclick="admBan()">Ban</button>
-    <button class="act" onclick="admUnban()">Unban</button>
-  </div>
-  <div id="admStatus" class="p-status"></div>
-</div>
-
-<div class="patcher">
-
-    <h2><span>CMPPS Patcher</span><span class="pill" id="modeBadge">Client</span></h2>
-    <div style="margin-bottom:12px;">
-      <span class="lbl">Patch Target</span>
-      <select id="patchModeSel" onchange="setPatchMode(this.value)">
-        <option value="client">1. Client (Data/Scripts.rvdata)</option>
-        <option value="config">2. Config (Scripts/CMP_Config.rb)</option>
-        <option value="server">3. Server DB (cmpnet/firebase.rb)</option>
-      </select>
-    </div>
-</div>
-
-    <div id="clientPane">
-      <div class="p-grid">
-        <div>
-          <span class="lbl">Select Data/Scripts.rvdata</span>
-          <input id="rvFile" type="file" accept=".rvdata" />
+      <div class="card">
+        <h2><span>Accounts</span><span id="staffCount" class="meta"></span></h2>
+        <div class="filters">
+          <input id="accSearch" placeholder="Search accounts..." oninput="renderAccounts()" />
+          <select id="accFilter" class="compact" onchange="renderAccounts()">
+            <option value="all">All</option><option value="staff">Staff</option><option value="player">Players</option><option value="banned">Banned</option>
+          </select>
         </div>
-        <div>
-          <span class="lbl">Custom Server API URL</span>
-          <input id="cmppsUrl" placeholder="https://my-cmpps.alwaysdata.net" />
-        </div>
-        <div>
-          <span class="lbl">Database URL (Optional)</span>
-          <input id="clientDbUrl" placeholder="https://my-cmpps-default-rtdb.firebaseio.com" />
-        </div>
+        <div id="accountList"></div>
       </div>
-      <button class="primary" onclick="patchRvdata()">Patch &amp; Download Scripts.rvdata</button>
-    </div>
+    </section>
 
-    
-<div id="configPane" class="hidden">
-  <div class="p-grid">
-    <div>
-      <span class="lbl">Select Scripts/CMP_Config.rb</span>
-      <input id="cfgFile" type="file" accept=".rb" />
-    </div>
-    <div>
-      <span class="lbl">Custom Server Host or URL</span>
-      <input id="cfgHost" placeholder="my-cmpps.alwaysdata.net" />
-    </div>
-  </div>
-  <button class="primary" onclick="patchConfig()">Patch &amp; Download CMP_Config.rb</button>
-</div>
-
-    <div id="serverPane" class="hidden">
-      <div class="p-grid">
-        <div>
-          <span class="lbl">Select cmpnet/firebase.rb</span>
-          <input id="fbFile" type="file" accept=".rb" />
-        </div>
-        <div>
-          <span class="lbl">Firebase Database URL</span>
-          <input id="dbUrl" placeholder="https://my-cmpps-default-rtdb.firebaseio.com" />
-        </div>
-        <div>
-          <span class="lbl">Database Secret / Credentials</span>
-          <input id="dbSecret" type="password" placeholder="Optional Firebase Secret / Token" />
-        </div>
-      </div>
-      <button class="primary" onclick="patchFirebase()">Patch &amp; Download firebase.rb</button>
-    </div>
-
-    <div id="patchStatus" class="p-status"></div>
-  </div>
-
-  <div class="grid">
-    <div class="card">
-      <h2><span>Servers</span><button class="act" onclick="refreshAll()">Refresh</button></h2>
+    <section id="page-messages" class="page card hidden">
+      <h2><span>Direct Messages</span></h2>
       <div class="filters">
-        <input id="srvSearch" placeholder="Search servers..." oninput="renderServers()" />
-        <select id="srvFilter" class="compact" onchange="renderServers()">
-          <option value="all">All</option>
-          <option value="fe_on">FE: ON</option>
-          <option value="fe_off">FE: OFF</option>
+        <input id="dmPeer" placeholder="Recipient username" />
+        <button class="act" onclick="loadThread()">Open</button>
+      </div>
+      <div id="dmLog" style="background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:10px;height:200px;overflow-y:auto;font-size:0.84rem;margin-bottom:8px;"></div>
+      <div class="filters" style="margin-bottom:0;">
+        <input id="dmInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendDm()" />
+        <button class="act" onclick="sendDm()">Send</button>
+      </div>
+    </section>
+    <section id="page-patcher" class="page card hidden">
+      <h2><span>CMPPS Patcher</span><span class="pill" id="modeBadge">Client</span></h2>
+      <div style="margin-bottom:12px;">
+        <span class="lbl">Patch Target</span>
+        <select id="patchModeSel" onchange="setPatchMode(this.value)">
+          <option value="client">1. Client (Data/Scripts.rvdata)</option>
+          <option value="config">2. Config (Scripts/CMP_Config.rb)</option>
+          <option value="server">3. Server DB (cmpnet/firebase.rb)</option>
         </select>
       </div>
-      <div id="serverList"><div class="meta">Loading...</div></div>
-    </div>
-
-    <div class="card">
-      <h2><span>Accounts</span><span id="staffCount" class="meta"></span></h2>
-      <div class="filters">
-        <input id="accSearch" placeholder="Search accounts..." oninput="renderAccounts()" />
-        <select id="accFilter" class="compact" onchange="renderAccounts()">
-          <option value="all">All</option>
-          <option value="staff">Staff</option>
-          <option value="player">Players</option>
-          <option value="banned">Banned</option>
-        </select>
+      <div id="clientPane">
+        <div class="p-grid">
+          <div><span class="lbl">Select Data/Scripts.rvdata</span><input id="rvFile" type="file" accept=".rvdata" /></div>
+          <div><span class="lbl">Custom Server API URL</span><input id="cmppsUrl" placeholder="https://alwaysdata.net" /></div>
+          <div><span class="lbl">Database URL (Optional)</span><input id="clientDbUrl" placeholder="https://firebaseio.com" /></div>
+        </div>
+        <button class="primary" onclick="patchRvdata()">Patch &amp; Download Scripts.rvdata</button>
       </div>
-      <div id="accountList"><div class="meta">Loading...</div></div>
-    </div>
-  <
+      <div id="configPane" class="hidden">
+        <div class="p-grid">
+          <div><span class="lbl">Select Scripts/CMP_Config.rb</span><input id="cfgFile" type="file" accept=".rb" /></div>
+          <div><span class="lbl">Custom Server Host or URL</span><input id="cfgHost" placeholder="my-cmpps.alwaysdata.net" /></div>
+        </div>
+        <button class="primary" onclick="patchConfig()">Patch &amp; Download CMP_Config.rb</button>
+      </div>
+      <div id="serverPane" class="hidden">
+        <div class="p-grid">
+          <div><span class="lbl">Select cmpnet/firebase.rb</span><input id="fbFile" type="file" accept=".rb" /></div>
+          <div><span class="lbl">Firebase Database URL</span><input id="dbUrl" placeholder="https://firebaseio.com" /></div>
+          <div><span class="lbl">Database Secret / Credentials</span><input id="dbSecret" type="password" placeholder="Optional Firebase Secret" /></div>
+        </div>
+        <button class="primary" onclick="patchFirebase()">Patch &amp; Download firebase.rb</button>
+      </div>
+      <div id="patchStatus" class="p-status"></div>
+    </section>
+
+    <section id="page-admin" class="page card hidden">
+      <h2><span>Staff Admin Panel</span><span id="adminRank" class="pill">STAFF</span></h2>
+      <div class="p-grid">
+        <div><span class="lbl">Target Username</span><input id="admUser" placeholder="Username" /></div>
+        <div>
+          <span class="lbl">Set Role</span>
+          <div class="filters" style="margin:0;">
+            <select id="admRole"><option value="player">Player</option><option value="admin">Admin</option><option value="dev">Dev</option></select>
+            <button class="act" onclick="admSetRole()">Set</button>
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Ban Duration &amp; Reason</span>
+          <div class="filters" style="margin:0;">
+            <select id="admDur" class="compact"><option value="1h">1h</option><option value="24h">24h</option><option value="7d">7d</option><option value="perm">Perm</option></select>
+            <input id="admReason" placeholder="Reason" />
+          </div>
+        </div>
+      </div>
+      <div class="filters" style="margin-bottom:0;">
+        <button class="act" style="background:var(--red);color:#fff;border:none;" onclick="admBan()">Ban</button>
+        <button class="act" onclick="admUnban()">Unban</button>
+      </div>
+      <div id="admStatus" class="p-status"></div>
+    </section>
+  </main>
+
   <script src="patcher.js"></script>
   <script src="app.js"></script>
 </body>
