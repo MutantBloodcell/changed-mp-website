@@ -47,7 +47,7 @@
   <header>
     <h1>Changed MP</h1>
     <div class="hdr-right">
-      <a id="dlBtn" class="dl-btn" download>Download v1.1</a>
+      <a id="dlBtn" class="dl-btn" download>Download v1.1</a><span id="userPill" class="badge hidden"></span>
       <span id="apiBadge" class="badge">Connecting...</span>
     </div>
   </header>
@@ -58,7 +58,57 @@
     <div class="stat"><div id="stUsers" class="stat-val">0</div><div class="stat-lbl">Accounts</div></div>
   </div>
 
-  <div class="patcher">
+<div class="patcher" id="acctCard">
+  <h2><span>Game Account &amp; Messages</span><button id="logoutBtn" class="act hidden" onclick="logout()">Logout</button></h2>
+  <div id="loginBox">
+    <div class="p-grid">
+      <input id="loginUser" placeholder="Game Username" />
+      <input id="loginPass" type="password" placeholder="Password" />
+    </div>
+    <button class="primary" onclick="doLogin()">Login with Game Account</button>
+    <div id="loginStatus" class="p-status"></div>
+  </div>
+  <div id="dmBox" class="hidden">
+    <div class="filters">
+      <input id="dmPeer" placeholder="Recipient username" />
+      <button class="act" onclick="loadThread()">Open Chat</button>
+    </div>
+    <div id="dmLog" style="background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:10px;height:140px;overflow-y:auto;font-size:0.83rem;margin-bottom:8px;"></div>
+    <div class="filters" style="margin-bottom:0;">
+      <input id="dmInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendDm()" />
+      <button class="act" onclick="sendDm()">Send</button>
+    </div>
+  </div>
+</div>
+
+<div class="patcher hidden" id="adminCard">
+  <h2><span>Staff Admin Panel</span><span id="adminRank" class="pill">STAFF</span></h2>
+  <div class="p-grid">
+    <div><span class="lbl">Target Username</span><input id="admUser" placeholder="Username" /></div>
+    <div>
+      <span class="lbl">Role</span>
+      <div class="filters" style="margin:0;">
+        <select id="admRole"><option value="player">Player</option><option value="admin">Admin</option><option value="dev">Dev</option></select>
+        <button class="act" onclick="admSetRole()">Set</button>
+      </div>
+    </div>
+    <div>
+      <span class="lbl">Ban Duration &amp; Reason</span>
+      <div class="filters" style="margin:0;">
+        <select id="admDur" class="compact"><option value="1h">1h</option><option value="24h">24h</option><option value="7d">7d</option><option value="perm">Perm</option></select>
+        <input id="admReason" placeholder="Reason" />
+      </div>
+    </div>
+  </div>
+  <div class="filters" style="margin-bottom:0;">
+    <button class="act" style="background:var(--red);color:#fff;border:none;" onclick="admBan()">Ban</button>
+    <button class="act" onclick="admUnban()">Unban</button>
+  </div>
+  <div id="admStatus" class="p-status"></div>
+</div>
+
+<div class="patcher">
+
     <h2><span>CMPPS Patcher</span><span class="pill" id="modeBadge">Client</span></h2>
     <div style="margin-bottom:12px;">
       <span class="lbl">Patch Target</span>

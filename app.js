@@ -73,3 +73,99 @@ async function refreshAll() {
 
 refreshAll();
 setInterval(refreshAll, 5000);
+
+let session = JSON.parse(localStorage.getItem("cmp_web_auth") || "null");
+
+function syncAuthUI() {
+  const pill = document.getElementById("userPill");
+  const isStaff = session && ["admin", "dev", "system"].includes(session.role);
+  document.getElementById("loginBox").classList.toggle("hidden", !!session);
+  document.getElementById("dmBox").classList.toggle("hidden", !session);
+  document.getElementById("logoutBtn").classList.toggle("hidden", !session);
+  document.getElementById("adminCard").classList.toggle("hidden", !isStaff);
+  if (session) {
+    pill.textContent = `${session.username} [${session.role.toUpperCase()}]`;
+    pill.className = `badge r-${session.role}`;
+    document.getElementById("adminRank").textContent = session.role.toUpperCase();
+  } else {
+    pill.classList.add("hidden");
+  }
+}
+
+async function doLogin() {
+  const username = document.getElementById("loginUser").value.trim();
+  const password = document.getElementById("loginPass").value;
+  const st = document.getElementById("loginStatus");
+  if (!username || !password) { st.textContent = "Enter username and password."; return; }
+  st.textContent = "Logging in...";
+  const r = await fetch(`${API}/api/auth/login`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password })
+  });
+  const d = await r.json();
+  if (!d.ok) { st.style.color = "var(--red)"; st.textContent = d.error || "Login failed."; return; }
+  session = { username: d.username || username, role: d.role || "player", token: d.token };
+  localStorage.setItem("cmp_web_auth", JSON.stringify(session));
+  st.textContent = "";
+  syncAuthUI();
+}
+
+function logout() {
+  session = null;
+  localStorage.removeItem("cmp_web_auth");
+  syncAuthUI();
+}
+
+async function loadThread() {
+  if (!session) return;
+  const to = document.getElementById("dmPeer").value.trim();
+  if (!to) return;
+  const r = await fetch(`${API}/api/dm/thread`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: session.token, to })
+  });
+  const d = await r.json();
+  const box = document.getElementById("dmLog");
+  const msgs = d.messages || [];
+  box.innerHTML = msgs.length ? msgs.map(m => `<div style="margin-bottom:5px;"><strong class="r-${esc(m.role)}">${esc(m.from)}:</strong> ${esc(m.text)}</div>`).join("") : '<div class="meta">No messages yet.</div>';
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendDm() {
+  if (!session) return;
+  const to = document.getElementById("dmPeer").value.trim();
+  const inp = document.getElementById("dmInput");
+  const text = inp.value.trim();
+  if (!to || !text) return;
+  inp.value = "";
+  await fetch(`${API}/api/dm/send`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: session.token, to, text })
+  });
+  loadThread();
+}
+
+async function admPost(path, body) {
+  const st = document.getElementById("admStatus");
+  const r = await fetch(`${API}${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: session.token, ...body })
+  });
+  const d = await r.json();
+  st.style.color = d.ok ? "var(--green)" : "var(--red)";
+  st.textContent = d.ok ? "Action applied." : (d.error || "Failed.");
+  refreshAll();
+}
+
+function admSetRole() {
+  admPost("/api/admin/role", { username: document.getElementById("admUser").value.trim(), role: document.getElementById("admRole").value });
+}
+function admBan() {
+  admPost("/api/admin/ban", { username: document.getElementById("admUser").value.trim(), duration: document.getElementById("admDur").value, reason: document.getElementById("admReason").value.trim() });
+}
+function admUnban() {
+  admPost("/api/admin/unban", { username: document.getElementById("admUser").value.trim() });
+}
+
+syncAuthUI();
+setInterval(() => { if (session && document.getElementById("dmPeer").value.trim()) loadThread(); }, 4000);
