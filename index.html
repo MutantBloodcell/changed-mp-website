@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Changed MP — Dashboard</title>
+  <style>
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#22c55e; --red:#ef4444; --gold:#f59e0b; --blue:#38bdf8; --purple:#a78bfa; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:16px; max-width:980px; margin:0 auto; }
+    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px; }
+    h1 { font-size:1.35rem; }
+    .badge { padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:#1f2937; border:1px solid var(--border); }
+    .badge.ok { color:var(--green); border-color:rgba(34,197,94,0.4); }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+    .stat-val { font-size:1.5rem; font-weight:700; }
+    .stat-lbl { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    .card h2 { font-size:1rem; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+    .row-item { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#0d1117; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; }
+    .title { font-weight:600; font-size:0.94rem; }
+    .meta { font-size:0.78rem; color:var(--muted); margin-top:2px; }
+    .pill { font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; background:#1e293b; }
+    .r-system { color:var(--blue); } .r-dev { color:var(--purple); } .r-admin { color:var(--gold); } .r-player { color:var(--text); }
+    .fe-on { color:var(--green); } .fe-off { color:var(--gold); } .banned { color:var(--red); }
+    button { padding:5px 11px; border-radius:6px; border:1px solid var(--border); background:#21262d; color:var(--text); font-size:0.8rem; font-weight:600; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Changed MP</h1>
+    <span id="apiBadge" class="badge">Connecting...</span>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div id="stOnline" class="stat-val">0</div><div class="stat-lbl">Players Online</div></div>
+    <div class="stat"><div id="stServers" class="stat-val">0</div><div class="stat-lbl">Active Servers</div></div>
+    <div class="stat"><div id="stUsers" class="stat-val">0</div><div class="stat-lbl">Accounts</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span>Servers</span><button onclick="refreshAll()">Refresh</button></h2>
+      <div id="serverList"><div class="meta">Loading...</div></div>
+    </div>
+    <div class="card">
+      <h2><span>Accounts</span><span id="staffCount" class="meta"></span></h2>
+      <div id="accountList"><div class="meta">Loading...</div></div>
+    </div>
+  </div>
+  <script>
+    const API = "https://onrender.com";
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function refreshAll() {
+      const badge = document.getElementById("apiBadge");
+      try {
+        const [sr, ar] = await Promise.all([
+          fetch(`${API}/api/servers`),
+          fetch(`${API}/api/accounts`)
+        ]);
+        const sd = await sr.json();
+        const ad = await ar.json();
+
+        badge.textContent = "Online";
+        badge.className = "badge ok";
+
+        const servers = sd.servers || [];
+        const accounts = ad.accounts || [];
+
+        document.getElementById("stOnline").textContent = servers.reduce((n, s) => n + (s.players || 0), 0);
+        document.getElementById("stServers").textContent = servers.length;
+        document.getElementById("stUsers").textContent = accounts.length;
+
+        document.getElementById("serverList").innerHTML = servers.length ? servers.map(s => {
+          const fe = s.filtering_enabled !== false;
+          return `<div class="row-item">
+            <div>
+              <div class="title">${esc(s.name)}</div>
+              <div class="meta">Host: ${esc(s.owner || "System")} • ID: ${esc(s.id)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="pill">${s.players || 0}/${s.max_players || 30}</div>
+              <div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div>
+            </div>
+          </div>`;
+        }).join("") : '<div class="meta">No servers online.</div>';
+
+        const staff = accounts.filter(a => ["system","dev","admin"].includes(a.role)).length;
+        document.getElementById("staffCount").textContent = `${staff} staff`;
+
+        document.getElementById("accountList").innerHTML = accounts.length ? accounts.map(a => `
+          <div class="row-item">
+            <div>
+              <div class="title r-${esc(a.role)}">${esc(a.username)}</div>
+              <div class="meta">${a.banned ? '<span class="banned">BANNED</span>' : 'Active'}</div>
+            </div>
+            <div class="pill r-${esc(a.role)}">${esc(a.role.toUpperCase())}</div>
+          </div>`).join("") : '<div class="meta">No accounts yet.</div>';
+      } catch (e) {
+        badge.textContent = "Offline";
+        badge.className = "badge";
+      }
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 5000);
+  </script>
+</body>
+</html>
