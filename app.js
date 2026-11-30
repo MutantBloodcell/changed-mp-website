@@ -97,17 +97,23 @@ async function doLogin() {
   const password = document.getElementById("loginPass").value;
   const st = document.getElementById("loginStatus");
   if (!username || !password) { st.textContent = "Enter username and password."; return; }
-  st.textContent = "Logging in...";
-  const r = await fetch(`${API}/api/auth/login`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password })
-  });
-  const d = await r.json();
-  if (!d.ok) { st.style.color = "var(--red)"; st.textContent = d.error || "Login failed."; return; }
-  session = { username: d.username || username, role: d.role || "player", token: d.token };
-  localStorage.setItem("cmp_web_auth", JSON.stringify(session));
-  st.textContent = "";
-  syncAuthUI();
+  st.style.color = "var(--blue)";
+  st.textContent = "Logging in (waking server if asleep)...";
+  try {
+    const r = await fetch(`${API}/api/auth/login`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    const d = await r.json();
+    if (!d.ok) { st.style.color = "var(--red)"; st.textContent = d.error || "Login failed."; return; }
+    session = { username: d.username || username, role: d.role || "player", token: d.token };
+    localStorage.setItem("cmp_web_auth", JSON.stringify(session));
+    st.textContent = "";
+    syncAuthUI();
+  } catch (e) {
+    st.style.color = "var(--red)";
+    st.textContent = "Backend asleep or unreachable — wait 30s and retry.";
+  }
 }
 
 function logout() {
