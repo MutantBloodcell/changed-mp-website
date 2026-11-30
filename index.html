@@ -51,7 +51,7 @@
     </div>
   </div>
   <script>
-    const API = "https://onrender.com";
+    const API = "https://" + "changed-mp-repository" + "." + "onrender.com";
 
     function esc(s) {
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -73,7 +73,7 @@
         const servers = sd.servers || [];
         const accounts = ad.accounts || [];
 
-        document.getElementById("stOnline").textContent = servers.reduce((n, s) => n + (s.players || 0), 0);
+        document.getElementById("stOnline").textContent = servers.reduce((n, s) => n + ((s.online ?? s.players ?? 0)), 0);
         document.getElementById("stServers").textContent = servers.length;
         document.getElementById("stUsers").textContent = accounts.length;
 
@@ -82,10 +82,10 @@
           return `<div class="row-item">
             <div>
               <div class="title">${esc(s.name)}</div>
-              <div class="meta">Host: ${esc(s.owner || "System")} • ID: ${esc(s.id)}</div>
+              <div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div>
             </div>
             <div style="text-align:right;">
-              <div class="pill">${s.players || 0}/${s.max_players || 30}</div>
+              <div class="pill">${(s.online ?? s.players ?? 0)}/${s.max_players || 30}</div>
               <div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div>
             </div>
           </div>`;
