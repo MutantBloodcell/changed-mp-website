@@ -129,7 +129,7 @@ function renderServers() {
   document.getElementById("serverList").innerHTML = list.length ? list.map(s => {
     const fe = s.filtering_enabled !== false;
     const on = Array.isArray(s.players) ? s.players.length : (Number(s.online ?? s.player_count ?? s.players) || 0);
-    return `<div class="row-item"><div><div class="title">${esc(s.name)}</div><div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div></div><div style="text-align:right;"><div class="pill">${on}/${s.max_players || 30}</div><div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div></div></div>`;
+    const plist = Array.isArray(s.players) && s.players.length ? `<div class="meta" style="margin-top:4px;">Online: ${s.players.map(p => `<span class="r-${esc(p.role)}">${esc(p.username)}</span>`).join(", ")}</div>` : ""; return `<div class="row-item"><div><div class="title">${esc(s.name)}</div><div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div>${plist}</div><div style="text-align:right;"><div class="pill">${on}/${s.max_players || 30}</div><div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div></div></div>`;
   }).join("") : '<div class="meta">No matching servers.</div>';
 }
 
