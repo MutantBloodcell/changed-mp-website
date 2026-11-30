@@ -5,20 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Changed MP — Dashboard</title>
   <style>
-    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --green:#22c55e; --red:#ef4444; --gold:#f59e0b; --blue:#38bdf8; --purple:#a78bfa; }
+    :root { --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#3b82f6; --green:#22c55e; --red:#ef4444; --gold:#f59e0b; --blue:#38bdf8; --purple:#a78bfa; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
     body { background:var(--bg); color:var(--text); padding:16px; max-width:980px; margin:0 auto; }
-    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px; }
+    header { display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:18px; gap:10px; flex-wrap:wrap; }
     h1 { font-size:1.35rem; }
-    .badge { padding:4px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:#1f2937; border:1px solid var(--border); }
+    .hdr-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .badge { padding:5px 10px; border-radius:999px; font-size:0.78rem; font-weight:700; background:#1f2937; border:1px solid var(--border); }
     .badge.ok { color:var(--green); border-color:rgba(34,197,94,0.4); }
+    .dl-btn { display:inline-block; padding:6px 12px; border-radius:7px; background:var(--accent); color:#fff; text-decoration:none; font-size:0.82rem; font-weight:700; }
+    .dl-btn:hover { filter:brightness(1.1); }
     .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px; }
     .stat { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
     .stat-val { font-size:1.5rem; font-weight:700; }
     .stat-lbl { font-size:0.78rem; color:var(--muted); margin-top:4px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
-    .card h2 { font-size:1rem; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+    .card h2 { font-size:1rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+    .filters { display:flex; gap:8px; margin-bottom:12px; }
+    input, select { padding:7px 10px; border-radius:7px; border:1px solid var(--border); background:#0d1117; color:var(--text); font-size:0.84rem; }
+    input { flex:1; min-width:0; }
+    select { width:auto; }
     .row-item { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#0d1117; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; }
     .title { font-weight:600; font-size:0.94rem; }
     .meta { font-size:0.78rem; color:var(--muted); margin-top:2px; }
@@ -31,7 +38,10 @@
 <body>
   <header>
     <h1>Changed MP</h1>
-    <span id="apiBadge" class="badge">Connecting...</span>
+    <div class="hdr-right">
+      <a id="dlBtn" class="dl-btn" download>Download v1.1</a>
+      <span id="apiBadge" class="badge">Connecting...</span>
+    </div>
   </header>
 
   <div class="stats">
@@ -43,18 +53,92 @@
   <div class="grid">
     <div class="card">
       <h2><span>Servers</span><button onclick="refreshAll()">Refresh</button></h2>
+      <div class="filters">
+        <input id="srvSearch" placeholder="Search servers..." oninput="renderServers()" />
+        <select id="srvFilter" onchange="renderServers()">
+          <option value="all">All</option>
+          <option value="fe_on">FE: ON</option>
+          <option value="fe_off">FE: OFF</option>
+        </select>
+      </div>
       <div id="serverList"><div class="meta">Loading...</div></div>
     </div>
+
     <div class="card">
       <h2><span>Accounts</span><span id="staffCount" class="meta"></span></h2>
+      <div class="filters">
+        <input id="accSearch" placeholder="Search accounts..." oninput="renderAccounts()" />
+        <select id="accFilter" onchange="renderAccounts()">
+          <option value="all">All</option>
+          <option value="staff">Staff</option>
+          <option value="player">Players</option>
+          <option value="banned">Banned</option>
+        </select>
+      </div>
       <div id="accountList"><div class="meta">Loading...</div></div>
     </div>
   </div>
   <script>
     const API = "https://" + "changed-mp-repository" + "." + "onrender.com";
+    document.getElementById("dlBtn").href = "https://" + "github.com/MutantBloodcell/changed-mp-repository/releases/download/v1.1/Changed_MP.zip";
+
+    let allServers = [];
+    let allAccounts = [];
 
     function esc(s) {
       return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function renderServers() {
+      const q = document.getElementById("srvSearch").value.trim().toLowerCase();
+      const f = document.getElementById("srvFilter").value;
+      const filtered = allServers.filter(s => {
+        const fe = s.filtering_enabled !== false;
+        if (f === "fe_on" && !fe) return false;
+        if (f === "fe_off" && fe) return false;
+        if (q) {
+          const hay = `${s.name || ""} ${s.motd || ""} ${s.owner || ""} ${s.id || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("serverList").innerHTML = filtered.length ? filtered.map(s => {
+        const fe = s.filtering_enabled !== false;
+        const on = s.online ?? s.players ?? 0;
+        return `<div class="row-item">
+          <div>
+            <div class="title">${esc(s.name)}</div>
+            <div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="pill">${on}/${s.max_players || 30}</div>
+            <div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div>
+          </div>
+        </div>`;
+      }).join("") : '<div class="meta">No matching servers.</div>';
+    }
+
+    function renderAccounts() {
+      const q = document.getElementById("accSearch").value.trim().toLowerCase();
+      const f = document.getElementById("accFilter").value;
+      const filtered = allAccounts.filter(a => {
+        const isStaff = ["system", "dev", "admin"].includes(a.role);
+        if (f === "staff" && !isStaff) return false;
+        if (f === "player" && a.role !== "player") return false;
+        if (f === "banned" && !a.banned) return false;
+        if (q && !String(a.username || "").toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("accountList").innerHTML = filtered.length ? filtered.map(a => `
+        <div class="row-item">
+          <div>
+            <div class="title r-${esc(a.role)}">${esc(a.username)}</div>
+            <div class="meta">${a.banned ? '<span class="banned">BANNED</span>' : 'Active'}</div>
+          </div>
+          <div class="pill r-${esc(a.role)}">${esc(a.role.toUpperCase())}</div>
+        </div>`).join("") : '<div class="meta">No matching accounts.</div>';
     }
 
     async function refreshAll() {
@@ -70,38 +154,18 @@
         badge.textContent = "Online";
         badge.className = "badge ok";
 
-        const servers = sd.servers || [];
-        const accounts = ad.accounts || [];
+        allServers = sd.servers || [];
+        allAccounts = ad.accounts || [];
 
-        document.getElementById("stOnline").textContent = servers.reduce((n, s) => n + ((s.online ?? s.players ?? 0)), 0);
-        document.getElementById("stServers").textContent = servers.length;
-        document.getElementById("stUsers").textContent = accounts.length;
+        document.getElementById("stOnline").textContent = allServers.reduce((n, s) => n + (s.online ?? s.players ?? 0), 0);
+        document.getElementById("stServers").textContent = allServers.length;
+        document.getElementById("stUsers").textContent = allAccounts.length;
 
-        document.getElementById("serverList").innerHTML = servers.length ? servers.map(s => {
-          const fe = s.filtering_enabled !== false;
-          return `<div class="row-item">
-            <div>
-              <div class="title">${esc(s.name)}</div>
-              <div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div>
-            </div>
-            <div style="text-align:right;">
-              <div class="pill">${(s.online ?? s.players ?? 0)}/${s.max_players || 30}</div>
-              <div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div>
-            </div>
-          </div>`;
-        }).join("") : '<div class="meta">No servers online.</div>';
-
-        const staff = accounts.filter(a => ["system","dev","admin"].includes(a.role)).length;
+        const staff = allAccounts.filter(a => ["system", "dev", "admin"].includes(a.role)).length;
         document.getElementById("staffCount").textContent = `${staff} staff`;
 
-        document.getElementById("accountList").innerHTML = accounts.length ? accounts.map(a => `
-          <div class="row-item">
-            <div>
-              <div class="title r-${esc(a.role)}">${esc(a.username)}</div>
-              <div class="meta">${a.banned ? '<span class="banned">BANNED</span>' : 'Active'}</div>
-            </div>
-            <div class="pill r-${esc(a.role)}">${esc(a.role.toUpperCase())}</div>
-          </div>`).join("") : '<div class="meta">No accounts yet.</div>';
+        renderServers();
+        renderAccounts();
       } catch (e) {
         badge.textContent = "Offline";
         badge.className = "badge";
