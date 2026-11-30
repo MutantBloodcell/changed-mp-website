@@ -128,7 +128,7 @@ function renderServers() {
   });
   document.getElementById("serverList").innerHTML = list.length ? list.map(s => {
     const fe = s.filtering_enabled !== false;
-    const on = s.online ?? s.players ?? 0;
+    const on = Array.isArray(s.players) ? s.players.length : (Number(s.online ?? s.player_count ?? s.players) || 0);
     return `<div class="row-item"><div><div class="title">${esc(s.name)}</div><div class="meta">${esc(s.motd || s.owner || "System")} • ID: ${esc(s.id)}</div></div><div style="text-align:right;"><div class="pill">${on}/${s.max_players || 30}</div><div class="meta ${fe ? "fe-on" : "fe-off"}">${fe ? "FE: ON" : "FE: OFF"}</div></div></div>`;
   }).join("") : '<div class="meta">No matching servers.</div>';
 }
@@ -157,7 +157,7 @@ async function refreshAll() {
     badge.className = "badge ok";
     allServers = sd.servers || [];
     allAccounts = ad.accounts || [];
-    document.getElementById("stOnline").textContent = allServers.reduce((n, s) => n + (s.online ?? s.players ?? 0), 0);
+    document.getElementById("stOnline").textContent = allServers.reduce((n, s) => n + (Array.isArray(s.players) ? s.players.length : (Number(s.online ?? s.player_count ?? s.players) || 0)), 0);
     document.getElementById("stServers").textContent = allServers.length;
     document.getElementById("stUsers").textContent = allAccounts.length;
     const staff = allAccounts.filter(a => ["system", "dev", "admin"].includes(a.role)).length;
@@ -172,5 +172,6 @@ async function refreshAll() {
 
 syncAuthUI();
 refreshAll();
-setInterval(refreshAll, 5000);
+setInterval(refreshAll, 2000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAll(); });
 setInterval(() => { if (session && document.getElementById("dmPeer").value.trim()) loadThread(); }, 4000);
